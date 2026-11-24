@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "nodte9ra", "runtimeExecutable": "node", "runtimeArgs": ["tools/serve.mjs", "8091"], "port": 8091 }
+  ]
+}

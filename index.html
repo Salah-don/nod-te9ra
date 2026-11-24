@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NOD TE9RA</title>
+<meta name="description" content="NOD TE9RA — organise tes révisions, modules, chapitres et projets.">
+<meta name="theme-color" content="#0a1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NOD TE9RA">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<!-- Graphic wallpaper: rings, hexagons, diagonal strokes. One hue only (accent) at low opacity. -->
+<svg class="wall" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <radialGradient id="glow" cx="80%" cy="8%" r="70%"><stop offset="0" stop-color="#2b5fb8" stop-opacity=".45"/><stop offset="1" stop-color="#2b5fb8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow2" cx="10%" cy="95%" r="60%"><stop offset="0" stop-color="#1c3f86" stop-opacity=".4"/><stop offset="1" stop-color="#1c3f86" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#7fb4ff" fill-opacity=".16"/></pattern>
+  </defs>
+  <rect width="400" height="800" fill="url(#glow)"/><rect width="400" height="800" fill="url(#glow2)"/><rect width="400" height="800" fill="url(#dots)"/>
+  <g fill="none" stroke="#7fb4ff" stroke-opacity=".12" stroke-width="1.5">
+    <circle cx="330" cy="90" r="60"/><circle cx="330" cy="90" r="105"/><circle cx="330" cy="90" r="155"/><circle cx="330" cy="90" r="210"/>
+    <path d="M60 560 90 543l30 17v34l-30 17-30-17zM120 595l30-17 30 17v34l-30 17-30-17zM60 630l30-17 30 17v34l-30 17-30-17z"/>
+    <path d="M-20 300 420 120M-20 340 420 160M-20 380 420 200" stroke-opacity=".07"/>
+    <path d="M250 700l60-60 60 60-60 60z"/><path d="M280 700l30-30 30 30-30 30z"/>
+  </g>
+</svg>
+<div id="app"></div>
+</body>
+</html>

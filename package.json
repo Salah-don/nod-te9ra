@@ -1,0 +1,10 @@
+{
+  "name": "nod-te9ra",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs 8091",
+    "test": "node --test tests/core.test.mjs",
+    "icons": "node tools/make-icon.mjs"
+  }
+}
