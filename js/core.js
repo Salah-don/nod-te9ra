@@ -17,7 +17,19 @@ export const streak = (s, today) => {
   while (hasDone(s, d)) { n++; d = addDays(d, -1); }
   return n;
 };
-export const fmtH = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? pad(m % 60) : ''}` : `${m} min`);
+export const EVAL_TYPES = { interro: 'Interro', tp: 'Examen TP', exam: 'Examen' };
+export const coefOf = (x) => (Number(x?.coef) > 0 ? Number(x.coef) : 1);
+// Overall progress weighted by module coefficients.
+export const weightedPct = (s) => {
+  const tot = s.modules.reduce((n, m) => n + coefOf(m), 0);
+  return tot ? Math.round(s.modules.reduce((n, m) => n + modulePct(s, m.id) * coefOf(m), 0) / tot) : 0;
+};
+export const evalsOn = (s, date) => s.modules.flatMap((m) => (m.evals || []).filter((e) => e.date === date).map((e) => ({ ...e, module: m.name })));
+// Nearest evaluation with a date today or later (undated ones are ignored).
+export const nextEval = (m, today) => (m.evals || []).filter((e) => e.date && e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
+// v1 stored a single `exam` date per module; turn it into an evaluation.
+export const migrate = (d) => ({ ...d, modules: (d.modules || []).map((m) => (m.evals ? m : { ...m, evals: m.exam ? [{ id: `${m.id}-exam`, type: 'exam', date: m.exam, coef: 1 }] : [] })) });
+export const fmtH =(m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? pad(m % 60) : ''}` : `${m} min`);
 
 // Returns an error message (French) or '' when the task is valid.
 export function validateTask(s, t) {

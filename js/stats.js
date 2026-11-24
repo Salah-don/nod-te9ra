@@ -1,4 +1,4 @@
-import { iso, addDays, parse, doneMinutes, modulePct, avg, projectPct, streak, fmtH } from './core.js';
+import { iso, addDays, parse, doneMinutes, modulePct, weightedPct, coefOf, projectPct, streak, fmtH } from './core.js';
 import { esc, ring, bar } from './ui.js';
 
 function bars14(s, today) {
@@ -17,15 +17,15 @@ function bars14(s, today) {
 
 export function stats(s) {
   const today = iso(new Date());
-  const overall = avg(s.modules.map((m) => modulePct(s, m.id)));
+  const overall = weightedPct(s);
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, -i));
   const weekMin = week.reduce((n, d) => n + doneMinutes(s.tasks, d), 0);
   const weekTasks = s.tasks.filter((t) => week.includes(t.date));
   const weekDone = weekTasks.filter((t) => t.done).length;
-  const mods = s.modules.map((m) => { const p = modulePct(s, m.id); return `<div class="mrow"><span>${esc(m.name)}</span><b>${p}%</b>${bar(p)}</div>`; }).join('');
+  const mods = s.modules.map((m) => { const p = modulePct(s, m.id); return `<div class="mrow"><span>${esc(m.name)} <small>coef ${coefOf(m)}</small></span><b>${p}%</b>${bar(p)}</div>`; }).join('');
   const projs = s.projects.map((p) => { const v = projectPct(p); return `<div class="mrow"><span>${esc(p.name)}</span><b>${v}%</b>${bar(v)}</div>`; }).join('');
   return `<header class="top"><h1>Progrès</h1></header>
-  <section class="clay card hero">${ring(overall, 96)}<div><b>Avancement global</b><span>moyenne de tes modules</span></div></section>
+  <section class="clay card hero">${ring(overall, 96)}<div><b>Avancement global</b><span>pondéré par les coefficients</span></div></section>
   <div class="kpis">
     <div class="clay card kpi"><b>${streak(s, today)}</b><span>jours d’affilée</span></div>
     <div class="clay card kpi"><b>${fmtH(weekMin)}</b><span>cette semaine</span></div>

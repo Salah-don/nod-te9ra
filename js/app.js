@@ -38,6 +38,7 @@ function viewToday() {
     <section class="clay card hero">${ring(pct)}<div><b>${done}/${list.length} tâches</b><span>${K.fmtH(K.doneMinutes(s.tasks, d))} faites</span></div></section>
     <label class="clay card uni ${uni ? 'on' : ''}"><span>J’ai université ce jour</span><input type="checkbox" data-chg="uni" ${uni ? 'checked' : ''}><i class="sw"></i></label>
     ${uni ? '<p class="note">Jour d’université : pas de révision. Tu peux quand même avancer un projet.</p>' : ''}
+    ${K.evalsOn(s, d).map((e) => `<p class="note ev ${e.type}"><b>${esc(K.EVAL_TYPES[e.type])}</b> · ${esc(e.module)} · coef ${K.coefOf(e)}</p>`).join('')}
     ${rows || '<p class="mut empty">Aucune tâche ce jour.</p>'}
     <button class="btn pri wide" data-act="addtask">${icon('plus')} Nouvelle tâche</button>`;
 }
@@ -47,14 +48,17 @@ function viewMods() {
   const today = todayIso();
   const cards = s.modules.map((m) => {
     const p = K.modulePct(s, m.id);
-    const left = m.exam ? K.daysUntil(today, m.exam) : null;
+    const nx = K.nextEval(m, today);
+    const evs = (m.evals || []).slice().sort((a, b) => (a.date || '9').localeCompare(b.date || '9')).map((e) => `<div class="ev ${e.type}" data-act="editeval" data-id="${m.id}" data-eid="${e.id}">
+        <b>${esc(K.EVAL_TYPES[e.type])}${e.name ? ` · ${esc(e.name)}` : ''}</b><span>${e.date ? esc(e.date) : 'date à définir'}</span><em>coef ${K.coefOf(e)}</em></div>`).join('');
     const chs = s.chapters.filter((c) => c.mid === m.id).sort(byNum).map((c) => `<div class="chap" data-act="editchap" data-id="${c.id}">
         <span class="num">${c.num}</span><span class="cn">${esc(c.name)}</span><b>${c.pct || 0}%</b>${bar(c.pct || 0)}</div>`).join('');
     return `<section class="clay card"><div class="mh"><div><h3>${esc(m.name)}</h3>
-        <small>${m.exam ? `Examen ${esc(m.exam)}${left >= 0 ? ` · J-${left}` : ' · passé'}` : 'Pas de date d’examen'}</small></div>
+        <small>Coef ${K.coefOf(m)}${nx ? ` · ${esc(K.EVAL_TYPES[nx.type])} J-${K.daysUntil(today, nx.date)}` : ''}</small></div>
         <button class="ib sm" data-act="editmod" data-id="${m.id}" aria-label="Modifier">⋯</button></div>
         <div class="mrow"><b>${p}%</b>${bar(p)}</div>${chs}
-        <button class="btn wide" data-act="addchap" data-id="${m.id}">${icon('plus')} Chapitre</button></section>`;
+        <button class="btn wide" data-act="addchap" data-id="${m.id}">${icon('plus')} Chapitre</button>
+        ${evs}<button class="btn wide" data-act="addeval" data-id="${m.id}">${icon('plus')} Interro / Examen</button></section>`;
   }).join('');
   return `<header class="top"><h1>Modules</h1></header>${cards || '<p class="mut empty">Ajoute ton premier module.</p>'}
     <button class="btn pri wide" data-act="addmod">${icon('plus')} Nouveau module</button>`;
@@ -79,7 +83,7 @@ function viewCal() {
   const s = get();
   return `<header class="top"><button class="ib" data-act="mprev" aria-label="Mois précédent">‹</button><h1>${esc(monthLabel(S.month))}</h1><button class="ib" data-act="mnext" aria-label="Mois suivant">›</button></header>
     ${cal3d(s, S.month, S.sel)}
-    <p class="legend"><i class="lg has"></i>travail fait <i class="lg uni"></i>université <i class="lg plan"></i>prévu</p>
+    <p class="legend"><i class="lg has"></i>travail <i class="lg uni"></i>université <i class="lg plan"></i>prévu <i class="lg e-interro"></i>interro <i class="lg e-tp"></i>TP <i class="lg e-exam"></i>examen</p>
     ${dayDetail(s, S.sel)}`;
 }
 
@@ -145,12 +149,30 @@ function moduleSheet(m) {
   sheet({
     title: m ? 'Modifier le module' : 'Nouveau module',
     body: `<label class="f">Nom du module<input name="name" value="${esc(m?.name || '')}" maxlength="50" required></label>
-      <label class="f">Date de l’examen (optionnel)<input type="date" name="exam" value="${m?.exam || ''}"></label>`,
+      <label class="f">Coefficient<input type="number" name="coef" min="0.5" step="0.5" value="${m ? K.coefOf(m) : 1}"></label>`,
     onRemove: m && (() => update((st) => ({ ...st, modules: st.modules.filter((x) => x.id !== m.id), chapters: st.chapters.filter((c) => c.mid !== m.id), tasks: st.tasks.filter((t) => t.mid !== m.id) }))),
     onSubmit: (v) => {
       if (!v.name.trim()) return 'Donne un nom au module.';
-      const next = { id: m?.id || uid(), name: v.name.trim(), exam: v.exam };
+      const next = { evals: [], ...m, id: m?.id || uid(), name: v.name.trim(), coef: Number(v.coef) > 0 ? Number(v.coef) : 1 };
       update((st) => ({ ...st, modules: m ? st.modules.map((x) => (x.id === m.id ? next : x)) : [...st.modules, next] }));
+      return '';
+    },
+  });
+}
+
+// Interro / Examen TP / Examen of a module. The date can stay empty and be filled in later.
+function evalSheet(mid, ev) {
+  const setEvals = (fn) => update((st) => ({ ...st, modules: st.modules.map((m) => (m.id === mid ? { ...m, evals: fn(m.evals || []) } : m)) }));
+  sheet({
+    title: ev ? 'Modifier l’évaluation' : 'Interro / Examen',
+    body: `<div class="seg three">${Object.entries(K.EVAL_TYPES).map(([k, l]) => `<label><input type="radio" name="type" value="${k}" ${(ev?.type || 'exam') === k ? 'checked' : ''}><span class="t-${k}">${l}</span></label>`).join('')}</div>
+      <label class="f">Date (tu peux la laisser vide)<input type="date" name="date" value="${ev?.date || ''}"></label>
+      <div class="two"><label class="f">Coefficient<input type="number" name="coef" min="0.5" step="0.5" value="${ev ? K.coefOf(ev) : 1}"></label>
+      <label class="f">Nom (optionnel)<input name="name" value="${esc(ev?.name || '')}" maxlength="40"></label></div>`,
+    onRemove: ev && (() => setEvals((l) => l.filter((x) => x.id !== ev.id))),
+    onSubmit: (v) => {
+      const next = { id: ev?.id || uid(), type: v.type, date: v.date, coef: Number(v.coef) > 0 ? Number(v.coef) : 1, name: v.name.trim() };
+      setEvals((l) => (ev ? l.map((x) => (x.id === ev.id ? next : x)) : [...l, next]));
       return '';
     },
   });
@@ -219,6 +241,8 @@ const ACTIONS = {
   },
   addmod: () => moduleSheet(null),
   editmod: ({ id }) => moduleSheet(find('modules', id)),
+  addeval: ({ id }) => evalSheet(id, null),
+  editeval: ({ id, eid }) => evalSheet(id, find('modules', id).evals.find((e) => e.id === eid)),
   addchap: ({ id }) => chapterSheet(id, null),
   editchap: ({ id }) => { const c = find('chapters', id); chapterSheet(c.mid, c); },
   addproj: () => projectSheet(null),

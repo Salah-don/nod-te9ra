@@ -25,3 +25,18 @@ test('doneMinutes sums only finished tasks of the day', () => {
   const t = [{ date: 'd', done: true, start: '10:00', end: '11:00' }, { date: 'd', done: false, start: '12:00', end: '13:00' }];
   assert.equal(doneMinutes(t, 'd'), 60);
 });
+
+import { weightedPct, migrate, nextEval, evalsOn } from '../js/core.js';
+test('global progress is weighted by module coefficients', () => {
+  const s = { modules: [{ id: 'a', coef: 3 }, { id: 'b' }], chapters: [{ mid: 'a', pct: 100 }, { mid: 'b', pct: 0 }] };
+  assert.equal(weightedPct(s), 75);
+});
+test('old single exam date becomes an evaluation; empty date stays empty', () => {
+  assert.equal(migrate({ modules: [{ id: 'x', exam: '2026-12-20' }] }).modules[0].evals[0].date, '2026-12-20');
+  assert.deepEqual(migrate({ modules: [{ id: 'y' }] }).modules[0].evals, []);
+});
+test('nextEval ignores undated and past evaluations', () => {
+  const m = { evals: [{ type: 'tp', date: '' }, { type: 'exam', date: '2026-01-01' }, { type: 'interro', date: '2026-12-05' }] };
+  assert.equal(nextEval(m, '2026-11-24').type, 'interro');
+  assert.equal(evalsOn({ modules: [{ name: 'M', evals: m.evals }] }, '2026-12-05')[0].module, 'M');
+});

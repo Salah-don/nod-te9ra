@@ -1,8 +1,10 @@
+import { migrate } from './core.js';
+
 const KEY = 'nodte9ra.v1';
 const empty = () => ({ modules: [], chapters: [], tasks: [], projects: [], uni: {} });
 
 function load() {
-  try { return { ...empty(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return empty(); }
+  try { return migrate({ ...empty(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }); } catch { return empty(); }
 }
 
 let state = load();
@@ -23,5 +25,5 @@ export const exportJSON = () => JSON.stringify(state, null, 1);
 export function importJSON(text) {
   const d = JSON.parse(text);
   if (!d || typeof d !== 'object') throw new Error('Fichier invalide');
-  update(() => ({ ...empty(), ...d }));
+  update(() => migrate({ ...empty(), ...d }));
 }
