@@ -1,5 +1,5 @@
 // Offline-first app shell. Bump VERSION when shipping changes so phones drop the old cache.
-const VERSION = '2026.12.18-2';
+const VERSION = '2026.12.18-3';
 const CACHE = `nodte9ra-${VERSION}`;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/core.js', 'js/store.js', 'js/ui.js', 'js/cal3d.js', 'js/stats.js', 'js/cloud.js', 'js/sync.js',

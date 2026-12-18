@@ -1,4 +1,4 @@
-// Renders the clay "N" app icon to PNG (no dependencies): node tools/make-icon.mjs
+// Renders the Obsidian & Gold "N" app icon to PNG (no dependencies): node tools/make-icon.mjs
 import { deflateSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -32,14 +32,15 @@ function shade(sdf, x, y, base, depth) {
 }
 
 function pixel(x, y) {
-  let c = mix([22, 38, 74], [9, 15, 30], clamp((y + x * 0.3) / 620)); // background
-  const sh = (sdf, ox, oy, blur, a) => { c = mix(c, [2, 5, 14], a * (1 - clamp((sdf(x - ox, y - oy) + blur * 0.3) / blur))); };
+  let c = mix([28, 26, 22], [8, 8, 8], clamp((y + x * 0.3) / 620)); // background
+  const sh = (sdf, ox, oy, blur, a) => { c = mix(c, [0, 0, 0], a * (1 - clamp((sdf(x - ox, y - oy) + blur * 0.3) / blur))); };
   sh(plate, 12, 18, 34, 0.7);
   const pd = plate(x, y);
-  if (pd < 1) c = mix(c, shade(plate, x, y, [38, 58, 98], 46), clamp(0.5 - pd));
+  if (pd < 1) c = mix(c, shade(plate, x, y, [34, 32, 24], 46), clamp(0.5 - pd));
+  if (pd < 0) c = mix(c, [212, 175, 55], 0.9 * clamp(1 - Math.abs(pd + 7) / 1.6)); // thin gold rim
   sh(N, 9, 14, 20, 0.6);
   const nd = N(x, y);
-  if (nd < 1) c = mix(c, shade(N, x, y, [86, 170, 255], 30), clamp(0.5 - nd));
+  if (nd < 1) c = mix(c, shade(N, x, y, [226, 188, 70], 30), clamp(0.5 - nd));
   return c;
 }
 
