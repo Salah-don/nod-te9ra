@@ -3,6 +3,7 @@ import * as K from './core.js';
 import { esc, sheet, toast, icon, ring, bar } from './ui.js';
 import { cal3d, dayDetail, monthLabel, shiftMonth } from './cal3d.js';
 import { stats } from './stats.js';
+import { login, logout, syncNow } from './sync.js';
 
 const root = document.getElementById('app');
 const todayIso = () => K.iso(new Date());
@@ -178,6 +179,20 @@ function evalSheet(mid, ev) {
   });
 }
 
+function loginSheet() {
+  sheet({
+    title: 'Compte cloud',
+    ok: 'Continuer',
+    body: `<div class="seg"><label><input type="radio" name="mode" value="in" checked><span>Connexion</span></label><label><input type="radio" name="mode" value="up"><span>Créer un compte</span></label></div>
+      <label class="f">E-mail<input type="email" name="email" autocomplete="email" required></label>
+      <label class="f">Mot de passe (6 caractères min.)<input type="password" name="password" autocomplete="current-password" minlength="6" required></label>`,
+    onSubmit: async (v) => {
+      if (!v.email.trim() || v.password.length < 6) return 'E-mail et mot de passe (6 caractères min.) requis.';
+      return (await login(v.mode, v.email.trim(), v.password)) === 'confirm' ? 'Compte créé. Confirme ton e-mail, puis choisis « Connexion ».' : '';
+    },
+  });
+}
+
 function chapterSheet(mid, c) {
   const s = get();
   const nextNum = Math.max(0, ...s.chapters.filter((x) => x.mid === mid).map((x) => x.num)) + 1;
@@ -253,6 +268,9 @@ const ACTIONS = {
   mnext: () => { S.month = shiftMonth(S.month, 1); render(); },
   pickday: ({ d }) => { S.sel = d; render(); },
   openday: ({ d }) => { S.day = d; ACTIONS.tab({ t: 'today' }); },
+  login: loginSheet,
+  logout: () => { if (confirm('Se déconnecter ? Tes données restent sur ce téléphone.')) { logout(); render(); } },
+  syncnow: () => syncNow().then(() => toast('Synchronisation terminée')),
   export: () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([exportJSON()], { type: 'application/json' }));
@@ -284,5 +302,6 @@ root.addEventListener('change', (e) => {
 });
 
 onChange(render);
+window.addEventListener('nt9sync', render);
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

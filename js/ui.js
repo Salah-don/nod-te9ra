@@ -18,9 +18,13 @@ export function sheet({ title, body, ok = 'Enregistrer', onSubmit, onRemove, onM
   const close = () => { o.classList.add('out'); setTimeout(() => o.remove(), 180); };
   o.addEventListener('click', (e) => { if (e.target === o || e.target.hasAttribute('data-x')) close(); });
   f.querySelector('[data-rm]')?.addEventListener('click', () => { if (confirm('Supprimer définitivement ?')) { onRemove(); close(); } });
-  f.addEventListener('submit', (e) => {
+  f.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const err = onSubmit(Object.fromEntries(new FormData(f)));
+    const ok = f.querySelector('.pri');
+    ok.disabled = true;
+    let err;
+    try { err = await onSubmit(Object.fromEntries(new FormData(f))); } catch (x) { err = x.message || 'Erreur'; }
+    ok.disabled = false;
     if (err) { const p = f.querySelector('.err'); p.textContent = err; p.hidden = false; } else close();
   });
   document.body.append(o);

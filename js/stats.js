@@ -1,5 +1,7 @@
 import { iso, addDays, parse, doneMinutes, modulePct, weightedPct, coefOf, projectPct, streak, fmtH } from './core.js';
 import { esc, ring, bar } from './ui.js';
+import { user } from './cloud.js';
+import { status } from './sync.js';
 
 function bars14(s, today) {
   const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
@@ -34,5 +36,8 @@ export function stats(s) {
   <section class="clay card"><h3>14 derniers jours</h3>${bars14(s, today)}</section>
   <section class="clay card"><h3>Modules</h3>${mods || '<p class="mut">Aucun module.</p>'}</section>
   <section class="clay card"><h3>Projets</h3>${projs || '<p class="mut">Aucun projet.</p>'}</section>
+  <section class="clay card"><h3>Compte et cloud</h3>${user()
+    ? `<small>${esc(user())} · ${esc(status.text || 'connecté')}</small><div class="btns"><button class="btn" data-act="syncnow">Synchroniser</button><button class="btn" data-act="logout">Déconnexion</button></div>`
+    : '<small>Connecte-toi pour sauvegarder et retrouver tes données sur tous tes appareils.</small><button class="btn pri wide" data-act="login">Connexion / Créer un compte</button>'}</section>
   <section class="clay card"><h3>Données</h3><div class="btns"><button class="btn" data-act="export">Sauvegarder</button><button class="btn" data-act="import">Restaurer</button></div></section>`;
 }
